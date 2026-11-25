@@ -2,7 +2,7 @@ def repeated_chars(password, min_repetitions = 2):
   if type(password) != str:
     raise TypeError("Password is invalid")
   if type(min_repetitions) != int:
-      raise TypeError("Please input a number")
+    raise TypeError("Please input a number")
   if min_repetitions < 2:
     raise ValueError("No numbers below 2")
   repetitions = []
@@ -70,11 +70,11 @@ def detect_sequences(password, min_len = 3):
 
 def detect_repeated_substrings(password, min_length=2):
   if type(password) != str:
-      raise TypeError("Password is invalid")
+    raise TypeError("Password is invalid")
   if type(min_length) != int:
-      raise TypeError("Minimum length must be an integer")
+    raise TypeError("Minimum length must be an integer")
   if min_length < 2:
-      raise ValueError("Minimum length must be at least 2")
+    raise ValueError("Minimum length must be at least 2")
 
   sequences = []
   start = 0
@@ -116,8 +116,7 @@ def detect_repeated_substrings(password, min_length=2):
       start += 1
 
   return sequences
-
-
+ 
 def is_redundant_pattern(candidate, sequences):
   for sequence in sequences:
     if (
@@ -127,3 +126,56 @@ def is_redundant_pattern(candidate, sequences):
       return True
 
   return False
+
+def detect_non_consecutive_repetitions(password, min_len = 2):
+  if type(password)!=str:
+    raise TypeError("Password must be a string")
+  if type(min_len)!=int:
+    raise TypeError("Min length must be an integer")
+  if min_len < 2:
+    raise ValueError("Min length can't be lower than 2")
+  non_consecutive_repetitions = []
+  if len(password)<2*min_len+1:
+    return non_consecutive_repetitions
+  max_len = (len(password)-1)//2
+  repetitions = {}
+  for length in range(max_len, min_len-1,-1):
+    for i in range(0, len(password)-2*length):
+      pattern = password[i:i+length]
+      for j in range(i+length+1,len(password)-length+1):
+        if pattern == password[j:j+length]:
+          if pattern not in repetitions:
+            repetitions[pattern] = set()
+          repetitions[pattern].update([i, j])
+  for pat, positions in filter_redundant_patterns(repetitions).items():
+    dct = {}
+    dct["pattern"] = pat
+    dct["positions"] = sorted(positions)
+    non_consecutive_repetitions.append(dct)
+  return non_consecutive_repetitions
+
+"""Filter redundant patterns from repetitions ordered
+by decreasing pattern length."""
+def filter_redundant_patterns(repetitions):
+  accepted_patterns = {}
+  accepted_sequences = []
+  for pattern, positions in repetitions.items():
+    all_redundant = True
+    current_sequences = []    
+    for position in positions:
+      candidate = {
+        "pattern": pattern,
+        "start": position,
+        "end": position + len(pattern)
+      }
+      current_sequences.append(candidate)
+      if all_redundant and not is_redundant_pattern(candidate, accepted_sequences):
+        all_redundant = False
+    if not all_redundant:
+      accepted_sequences.extend(current_sequences)
+      accepted_patterns[pattern] = positions
+  return accepted_patterns
+
+password = "abcdXabcYabcd"
+
+print(detect_non_consecutive_repetitions(password))

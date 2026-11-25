@@ -1,4 +1,4 @@
-from patterns import repeated_chars, get_sequence_direction, same_category, detect_sequences, detect_repeated_substrings, is_redundant_pattern
+from patterns import repeated_chars, get_sequence_direction, same_category, detect_sequences, detect_repeated_substrings, is_redundant_pattern, filter_redundant_patterns, detect_non_consecutive_repetitions
 import pytest
 
 class TestRepeatedChars:
@@ -246,9 +246,9 @@ class TestRepeatedSubstring:
     assert detect_repeated_substrings(password) == [
       {"type": "repeated_substring", "value": "aab", "start": 0, "end": 6, "length": 6, "repetitions": 2}
     ]
-  def test_invalid_if_password_is_empty(self):
-    with pytest.raises(ValueError):
-      assert detect_repeated_substrings("")
+  def test_invalid_if_min_is_not_int(self):
+    with pytest.raises(TypeError):
+      assert detect_repeated_substrings("dax", "da")
 
   def test_invalid_if_password_is_not_string(self):
     with pytest.raises(TypeError):
@@ -258,6 +258,8 @@ class TestRepeatedSubstring:
     with pytest.raises(ValueError):
       assert detect_repeated_substrings("ada", 0)
 
+  def test_acts_right_with_empty_password(self):
+    assert detect_repeated_substrings("") == []
 
 class TesteIsRedundantPattern:
   def test_redundant_same_pattern(self):
@@ -283,3 +285,282 @@ class TesteIsRedundantPattern:
   def test_empty_sequences(self):
     candidate = {"value": "ab", "start": 0, "end": 4}
     assert is_redundant_pattern(candidate, []) is False
+
+class TestFilterRedundantPatterns:
+
+  def test_empty_input(self):
+    assert filter_redundant_patterns({}) == {}
+
+  def test_single_pattern(self):
+    repetitions = {"abc": {0, 4}}
+    assert filter_redundant_patterns(repetitions) == {
+      "abc": {0, 4}
+    }
+
+  def test_fully_redundant_pattern(self):
+    repetitions = {
+      "abc": {0, 4},
+      "ab": {0, 4}
+    }
+    assert filter_redundant_patterns(repetitions) == {
+      "abc": {0, 4}
+    }
+
+  def test_partially_redundant_pattern(self):
+    repetitions = {
+      "abc": {0, 7},
+      "ab": {0, 4, 7}
+    }
+    assert filter_redundant_patterns(repetitions) == {
+      "abc": {0, 7},
+      "ab": {0, 4, 7}
+    }
+
+  def test_multiple_redundant_patterns(self):
+    repetitions = {
+      "abcd": {0, 5},
+      "abc": {0, 5},
+      "bcd": {1, 6},
+      "ab": {0, 5},
+      "bc": {1, 6},
+      "cd": {2, 7}
+    }
+    assert filter_redundant_patterns(repetitions) == {
+      "abcd": {0, 5}
+    }
+
+  def test_independent_patterns_of_same_length(self):
+    repetitions = {
+      "abc": {0, 4},
+      "xyz": {8, 12}
+    }
+    assert filter_redundant_patterns(repetitions) == {
+      "abc": {0, 4},
+      "xyz": {8, 12}
+    }
+
+  def test_independent_patterns_of_different_lengths(self):
+    repetitions = {
+      "abcd": {0, 5},
+      "xy": {10, 13}
+    }
+    assert filter_redundant_patterns(repetitions) == {
+      "abcd": {0, 5},
+      "xy": {10, 13}
+    }
+
+  def test_overlapping_patterns_are_not_fully_redundant(self):
+    repetitions = {
+      "abc": {0, 5},
+      "cd": {2, 7}
+    }
+    assert filter_redundant_patterns(repetitions) == {
+      "abc": {0, 5},
+      "cd": {2, 7}
+    }
+
+  def test_partial_redundancy_across_multiple_lengths(self):
+    repetitions = {
+      "abcd": {0, 9},
+      "abc": {0, 5, 9},
+      "bcd": {1, 10},
+      "ab": {0, 5, 9},
+      "bc": {1, 6, 10},
+      "cd": {2, 11}
+    }
+    assert filter_redundant_patterns(repetitions) == {
+      "abcd": {0, 9},
+      "abc": {0, 5, 9}
+    }
+
+  def test_does_not_modify_original_input(self):
+    repetitions = {
+      "abc": {0, 4},
+      "ab": {0, 4}
+    }
+
+    filter_redundant_patterns(repetitions)
+
+    assert repetitions == {
+      "abc": {0, 4},
+      "ab": {0, 4}
+    }
+
+class TestDetectNonConsecutiveRepetitions:
+
+  def test_invalid_password_type(self):
+    with pytest.raises(TypeError):
+      detect_non_consecutive_repetitions(12345)
+
+  def test_invalid_password_type_none(self):
+    with pytest.raises(TypeError):
+      detect_non_consecutive_repetitions(None)
+
+  def test_invalid_min_len_type(self):
+    with pytest.raises(TypeError):
+      detect_non_consecutive_repetitions("abcXabc", "2")
+
+  def test_invalid_min_len_float(self):
+    with pytest.raises(TypeError):
+      detect_non_consecutive_repetitions("abcXabc", 2.5)
+
+  def test_invalid_min_len_bool(self):
+    with pytest.raises(TypeError):
+      detect_non_consecutive_repetitions("abcXabc", True)
+
+  def test_invalid_min_len_value(self):
+    with pytest.raises(ValueError):
+      detect_non_consecutive_repetitions("abcXabc", 1)
+
+  def test_invalid_min_len_zero(self):
+    with pytest.raises(ValueError):
+      detect_non_consecutive_repetitions("abcXabc", 0)
+
+  def test_invalid_min_len_negative(self):
+    with pytest.raises(ValueError):
+      detect_non_consecutive_repetitions("abcXabc", -2)
+
+  def test_empty_password(self):
+    assert detect_non_consecutive_repetitions("") == []
+
+  def test_single_character(self):
+    assert detect_non_consecutive_repetitions("a") == []
+
+  def test_password_below_minimum_length(self):
+    assert detect_non_consecutive_repetitions("abab") == []
+
+  def test_no_repeated_patterns(self):
+    assert detect_non_consecutive_repetitions("abcdef") == []
+
+  def test_minimum_valid_password_length(self):
+    assert detect_non_consecutive_repetitions("abXab") == [
+      {"pattern": "ab", "positions": [0, 3]}
+    ]
+
+  def test_simple_non_consecutive_repetition(self):
+    assert detect_non_consecutive_repetitions("abcXabc") == [
+      {"pattern": "abc", "positions": [0, 4]}
+    ]
+
+  def test_longer_repeated_pattern(self):
+    assert detect_non_consecutive_repetitions("hello123hello") == [
+      {"pattern": "hello", "positions": [0, 8]}
+    ]
+
+  def test_three_occurrences(self):
+    assert detect_non_consecutive_repetitions("abXabYab") == [
+      {"pattern": "ab", "positions": [0, 3, 6]}
+    ]
+
+  def test_four_occurrences(self):
+    assert detect_non_consecutive_repetitions("abXabYabZab") == [
+      {"pattern": "ab", "positions": [0, 3, 6, 9]}
+    ]
+
+  def test_pattern_does_not_start_at_zero(self):
+    assert detect_non_consecutive_repetitions("ZabcXabc") == [
+      {"pattern": "abc", "positions": [1, 5]}
+    ]
+
+  def test_pattern_does_not_end_at_password_end(self):
+    assert detect_non_consecutive_repetitions("abcXabcZ") == [
+      {"pattern": "abc", "positions": [0, 4]}
+    ]
+
+  def test_pattern_inside_password(self):
+    assert detect_non_consecutive_repetitions("ZabcXabcY") == [
+      {"pattern": "abc", "positions": [1, 5]}
+    ]
+
+  def test_removes_fully_redundant_patterns(self):
+    assert detect_non_consecutive_repetitions("abcdXabcd") == [
+      {"pattern": "abcd", "positions": [0, 5]}
+    ]
+
+  def test_preserves_partially_redundant_patterns(self):
+    assert detect_non_consecutive_repetitions("abcdXabcYabcd") == [
+      {"pattern": "abcd", "positions": [0, 9]},
+      {"pattern": "abc", "positions": [0, 5, 9]}
+    ]
+
+  def test_preserves_additional_shorter_occurrences(self):
+    assert detect_non_consecutive_repetitions("abcXabYabc") == [
+      {"pattern": "abc", "positions": [0, 7]},
+      {"pattern": "ab", "positions": [0, 4, 7]}
+    ]
+
+  def test_removes_redundancy_with_multiple_occurrences(self):
+    assert detect_non_consecutive_repetitions("abcXabcYabc") == [
+      {"pattern": "abc", "positions": [0, 4, 8]}
+    ]
+
+  def test_independent_repeated_patterns(self):
+    assert detect_non_consecutive_repetitions("abcXabcYdefZdef") == [
+      {"pattern": "abc", "positions": [0, 4]},
+      {"pattern": "def", "positions": [8, 12]}
+    ]
+
+  def test_overlapping_or_adjacent_occurrences_only(self):
+    assert detect_non_consecutive_repetitions("ababa") == []
+
+  def test_consecutive_pattern_with_non_consecutive_substrings(self):
+    assert detect_non_consecutive_repetitions("abcabc") == [
+      {"pattern": "ab", "positions": [0, 3]},
+      {"pattern": "bc", "positions": [1, 4]}
+    ]
+
+  def test_consecutive_and_non_consecutive_occurrences(self):
+    assert detect_non_consecutive_repetitions("abcabcXabc") == [
+      {"pattern": "abc", "positions": [0, 3, 7]}
+    ]
+
+  def test_unicode_characters(self):
+    assert detect_non_consecutive_repetitions("șțXșț") == [
+      {"pattern": "șț", "positions": [0, 3]}
+    ]
+
+  def test_emoji_characters(self):
+    assert detect_non_consecutive_repetitions("😀🔥X😀🔥") == [
+      {"pattern": "😀🔥", "positions": [0, 3]}
+    ]
+
+  def test_numeric_patterns(self):
+    assert detect_non_consecutive_repetitions("123X123") == [
+      {"pattern": "123", "positions": [0, 4]}
+    ]
+
+  def test_special_characters(self):
+    assert detect_non_consecutive_repetitions("!@X!@") == [
+      {"pattern": "!@", "positions": [0, 3]}
+    ]
+
+  def test_whitespace_separator(self):
+    assert detect_non_consecutive_repetitions("abc abc") == [
+      {"pattern": "abc", "positions": [0, 4]}
+    ]
+
+  def test_case_sensitive_matching(self):
+    assert detect_non_consecutive_repetitions("abcXABC") == []
+
+  def test_custom_min_len(self):
+    assert detect_non_consecutive_repetitions("abcXabc", 3) == [
+      {"pattern": "abc", "positions": [0, 4]}
+    ]
+
+  def test_pattern_below_requested_min_len(self):
+    assert detect_non_consecutive_repetitions("abcXabc", 4) == []
+
+  def test_min_len_excludes_shorter_patterns(self):
+    assert detect_non_consecutive_repetitions("abcXabYabc", 3) == [
+      {"pattern": "abc", "positions": [0, 7]}
+    ]
+
+  def test_min_len_greater_than_password_length(self):
+    assert detect_non_consecutive_repetitions("abc", 10) == []
+
+  def test_positions_are_sorted_and_unique(self):
+    result = detect_non_consecutive_repetitions("abcXabcYabcZabc")
+
+    assert result == [
+      {"pattern": "abc", "positions": [0, 4, 8, 12]}
+    ]
