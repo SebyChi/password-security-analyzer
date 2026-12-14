@@ -1,5 +1,20 @@
 from patterns import repeated_chars, get_sequence_direction, same_category, detect_sequences, detect_repeated_substrings, is_redundant_pattern, filter_redundant_patterns, detect_non_consecutive_repetitions
 import pytest
+import subprocess
+import sys
+from pathlib import Path
+
+def test_import_patterns_produces_no_output():
+  result = subprocess.run(
+    [sys.executable, "-B", "-c", "import patterns"],
+    cwd=Path(__file__).resolve().parent,
+    capture_output=True,
+    text=True,
+    timeout=10
+  )
+  assert result.returncode == 0, result.stderr
+  assert result.stdout == ""
+  assert result.stderr == ""
 
 class TestRepeatedChars:
       
@@ -131,6 +146,18 @@ class TestSeqDirection:
   def test_does_not_include_same_chars(self):
     assert get_sequence_direction("a", "A") == 0
 
+  def test_returns_0_when_second_char_is_dotted_capital_i(self):
+    assert get_sequence_direction("h", "İ") == 0
+
+  def test_returns_0_when_first_char_is_dotted_capital_i(self):
+    assert get_sequence_direction("İ", "j") == 0
+
+  def test_returns_0_when_second_char_is_kelvin_sign(self):
+    assert get_sequence_direction("j", "K") == 0
+
+  def test_returns_0_when_first_char_is_kelvin_sign(self):
+    assert get_sequence_direction("K", "l") == 0
+
 class TestSameCategory:
   def test_returns_true_if_both_are_letters(self):
     assert same_category("a", "B") is True
@@ -144,6 +171,18 @@ class TestSameCategory:
   def test_0_is_admitted_in_numbers(self):
     assert same_category("0", "9") is True
     assert same_category("9", "0") is True
+
+  def test_returns_false_for_ascii_letter_and_dotted_capital_i(self):
+    assert same_category("h", "İ") is False
+
+  def test_returns_false_for_ascii_letter_and_kelvin_sign(self):
+    assert same_category("j", "K") is False
+
+  def test_returns_false_for_arabic_indic_digits(self):
+    assert same_category("١", "٢") is False
+
+  def test_returns_false_for_two_dotted_capital_i_chars(self):
+    assert same_category("İ", "İ") is False
 
 class TestDetectSequences:
 
@@ -222,6 +261,27 @@ class TestDetectSequences:
     assert detect_sequences(password) == [
       {'type': 'ascending_sequence', 'value': 'abcd', 'start': 0, 'end': 4, 'length': 4},
       {'type': 'descending_sequence', 'value': 'dCBA', 'start': 3, 'end': 7, 'length': 4}
+    ]
+
+  def test_returns_empty_list_for_sequence_with_dotted_capital_i(self):
+    assert detect_sequences("hİj") == []
+
+  def test_returns_empty_list_for_sequence_with_kelvin_sign(self):
+    assert detect_sequences("jKl") == []
+
+  def test_returns_empty_list_for_arabic_indic_digit_sequence(self):
+    assert detect_sequences("١٢٣") == []
+
+  def test_detects_sequences_separated_by_dotted_capital_i(self):
+    assert detect_sequences("abcİ123") == [
+      {'type': 'ascending_sequence', 'value': 'abc', 'start': 0, 'end': 3, 'length': 3},
+      {'type': 'ascending_sequence', 'value': '123', 'start': 4, 'end': 7, 'length': 3}
+    ]
+
+  def test_detects_sequences_separated_by_kelvin_sign(self):
+    assert detect_sequences("abcKxyz") == [
+      {'type': 'ascending_sequence', 'value': 'abc', 'start': 0, 'end': 3, 'length': 3},
+      {'type': 'ascending_sequence', 'value': 'xyz', 'start': 4, 'end': 7, 'length': 3}
     ]
 
 class TestRepeatedSubstring:

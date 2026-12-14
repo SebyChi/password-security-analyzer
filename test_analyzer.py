@@ -1,5 +1,6 @@
 
 from analyzer import analyze_password
+import pytest
 
 def test_analyze_password():
   # Password containing all character types
@@ -55,6 +56,39 @@ def test_analyze_password():
     "has_digit": False,
     "has_special": True
   }
+
+
+def test_analyze_password_raises_type_error_for_none():
+  with pytest.raises(TypeError):
+    analyze_password(None)
+
+def test_analyze_password_raises_type_error_for_integer():
+  with pytest.raises(TypeError):
+    analyze_password(123)
+
+def test_analyze_password_raises_type_error_for_float():
+  with pytest.raises(TypeError):
+    analyze_password(3.14)
+
+def test_analyze_password_raises_type_error_for_bool():
+  with pytest.raises(TypeError):
+    analyze_password(True)
+
+def test_analyze_password_raises_type_error_for_list():
+  with pytest.raises(TypeError):
+    analyze_password(["abc"])
+
+def test_analyze_password_raises_type_error_for_tuple():
+  with pytest.raises(TypeError):
+    analyze_password(("abc",))
+
+def test_analyze_password_raises_type_error_for_dictionary():
+  with pytest.raises(TypeError):
+    analyze_password({"password": "abc"})
+
+def test_analyze_password_raises_type_error_for_bytes():
+  with pytest.raises(TypeError):
+    analyze_password(b"abc")
 
 
 if __name__ == "__main__":

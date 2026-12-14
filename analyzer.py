@@ -1,4 +1,6 @@
 def analyze_password(password):
+  if type(password) != str:
+    raise TypeError("Password must be a string")
   return {
     "length": len(password),
     "has_uppercase": any(c.isupper() for c in password),
